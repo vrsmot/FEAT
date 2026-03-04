@@ -94,7 +94,7 @@ def update_charts(n_clicks, query, language, num_results, graph_checkbox):
     if n_clicks < 1 or not query:
         empty_fig = px.scatter(title="Waiting for data...")
         # Return empty_fig for each graph and suitable placeholders for text outputs
-        return empty_fig, empty_fig, empty_fig, empty_fig, "N/A", "0 Results", "0 Unique Sources", "0 Unique Tags"
+        return empty_fig, empty_fig, empty_fig, empty_fig, "N/A", "0 Results", "0 Unique Sources", "0 Unique Tags", [], [], []
 
     df = pd.DataFrame()
 
@@ -107,7 +107,7 @@ def update_charts(n_clicks, query, language, num_results, graph_checkbox):
     except Exception as e:
         print(f"Error processing FactCheckLib: {e}")
         error_fig = px.scatter(title="Error fetching data")
-        return error_fig, error_fig, error_fig, error_fig, query, "Error", "Error", "Error"
+        return error_fig, error_fig, error_fig, error_fig, query, "Error", "Error", "Error", [], [], []
 
     df['Tags'] = df['Tags'].apply(lambda x: ast.literal_eval(x) if isinstance(x, str) else x)
     tags_df = df.explode('Tags')
@@ -190,7 +190,9 @@ def update_charts(n_clicks, query, language, num_results, graph_checkbox):
     verdict_fig = px.pie(df, names='Verdict Grouped', title='Verdict Distribution')
     verdict_fig.update_traces(textinfo='percent+label')
 
-    tags_fig = px.bar(tags_df['Tags'].value_counts().reset_index(), x='index', y='Tags',
+    vc = tags_df['Tags'].value_counts().reset_index()
+    vc.columns = ['Tag', 'Count']
+    tags_fig = px.bar(vc, x='Tag', y='Count',
                       title='Tags Volume', labels={'index': 'Tag', 'Tags': 'Count'})
     tags_fig.update_layout(xaxis_title="Tag", yaxis_title="Count")
 
@@ -200,8 +202,9 @@ def update_charts(n_clicks, query, language, num_results, graph_checkbox):
     timeline_fig.update_layout(xaxis_title="Date", yaxis_title="Verdict")
 
     sources_counts = df['Source Name'].value_counts().reset_index()
-    sources_fig = px.bar(sources_counts, x='Source Name', y='index', orientation='h',
-                         labels={'index': 'Source', 'Source Name': 'Number of Checks'},
+    sources_counts.columns = ['Source Name', 'Count']
+    sources_fig = px.bar(sources_counts, x='Count', y='Source Name', orientation='h',
+                         labels={'Source Name': 'Source', 'Count': 'Number of Checks'},
                          title='Source Volume', text_auto='.2s')
     sources_fig.update_layout(xaxis_title="Number of Checks", yaxis_title="Source",
                               font=dict(family="Roboto, sans-serif", size=12, color="#333"))
